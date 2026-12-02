@@ -3,7 +3,7 @@ const E=e=>({e}),Q=v=>v&&typeof v=='object',N=v=>typeof v=='number',S=v=>typeof 
 const V=E('#VALUE!'),U=E('#NUM!'),D=E('#DIV/0!'),R=E('#REF!'),A=E('#N/A'),M=E('#NAME?'),C=E('#CIRC!');
 const X=e=>{throw e},W=v=>Q(v)?X(v):v,K=(c,r)=>String.fromCharCode(65+c)+r,EP=Date.UTC(1899,11,30),DM=864e5;
 const pR=s=>{const m=/^\$?([A-Za-z])\$?([1-9]\d{0,2})$/.exec(s);return m?[m[1].toUpperCase().charCodeAt(0)-65,+m[2]]:0};
-const tN=v=>{if(Q(v))X(v);if(N(v))return v;if(B(v))return+v;if(v===null)return 0;const s=v.trim();if(!/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?%?$/.test(s))X(V);const p=s.endsWith('%'),r=p?+s.slice(0,-1)/100:+s;return F(r)?r:X(U)};
+const tN=v=>{if(Q(v))X(v);if(N(v))return v;if(B(v))return+v;if(v===null)return 0;const s=v.trim();if(!/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?%?$/.test(s))X(V);const r=s.endsWith('%')?+s.slice(0,-1)/100:+s;return F(r)?r:X(U)};
 const tS=v=>Q(v)?X(v):v===null?'':S(v)?v:B(v)?(v?'TRUE':'FALSE'):v===0?'0':''+Number(v.toPrecision(15));
 const tB=v=>{if(Q(v))X(v);if(B(v))return v;if(N(v))return v!==0;if(v===null)return false;const u=v.toUpperCase();return u=='TRUE'?true:u=='FALSE'?false:X(V)};
 const tI=v=>Math.trunc(tN(v));
@@ -17,13 +17,11 @@ if(ta==1){const x=a.toLowerCase(),y=b.toLowerCase();return x<y?-1:x>y?1:0}
 return a-b;
 };
 const lkp=(v,cs,t)=>{
-const vt=typeof v;let b=-1;
-for(let i=0;i<cs.length;i++){
-const c=cs[i];if(c===null||Q(c)||typeof c!=vt)continue;
+let b=-1;for(let i=0;i<cs.length;i++){
+const c=cs[i];if(c===null||Q(c)||typeof c!=typeof v)continue;
 const d=cmp(c,v);
-if(!t){if(!d)return i}else if(t>0){if(d<=0)b=i;else break}else{if(d>=0)b=i;else break}
-}
-return b;
+if(!t){if(!d)return i}else if(t>0){if(d<=0)b=i;else break}else if(d>=0)b=i;else break;
+}return b;
 };
 const parse=(src,ds)=>{
 const ts=[...src.matchAll(/\s*("(?:""|[^"])*"|\d+(?:\.\d+)?|<=|>=|<>|[\w$]+|.)/g)].map(m=>m[1]);
@@ -65,51 +63,30 @@ const RC=n=>{if(n[0]==1)return[G(K(n[1],n[2]))];const o=[];for(let y=n[2];y<=n[4
 const RD=n=>n[0]==1?[n[1],n[2],n[1],n[2]]:n[0]==2?n.slice(1):X(V);
 const ev=n=>{
 const k=n[0];
-if(!k)return W(n[1]);
-if(k==1)return W(G(K(n[1],n[2])));
-if(k==2)X(V);
+if(!k)return W(n[1]);if(k==1)return W(G(K(n[1],n[2])));if(k==2)X(V);
 if(k==4){const r=tN(ev(n[1]))/100;return F(r)?r:X(U)}
 if(k==3){const v=ev(n[2]);if(n[1]=='+')return v;const x=tN(v);return x===0?0:-x}
 if(k==5){
 const op=n[1],lv=ev(n[2]),rv=ev(n[3]);
 if(op=='&')return tS(lv)+tS(rv);
 if('=<>'.includes(op[0])){const d=cmp(lv,rv);return op=='='?!d:op=='<>'?!!d:op=='<'?d<0:op=='>'?d>0:op=='<='?d<=0:d>=0}
-const a=tN(lv),b=tN(rv);
-const r=op=='+'?a+b:op=='-'?a-b:op=='*'?a*b:op=='/'?(b?a/b:X(D)):(!a&&!b?X(U):!a&&b<0?X(D):Math.pow(a,b));
+const a=tN(lv),b=tN(rv),r=op=='+'?a+b:op=='-'?a-b:op=='*'?a*b:op=='/'?(b?a/b:X(D)):(!a&&!b?X(U):!a&&b<0?X(D):Math.pow(a,b));
 return F(r)?r:X(U);
 }
 const fn=n[1],as=n[2],L=as.length;
-if(fn=='SUM'||fn=='AVERAGE'||fn=='MIN'||fn=='MAX'){
+if('SUM AVERAGE MIN MAX'.includes(fn)&&fn.length>2){
 if(!L)X(V);let s=0,c=0,mn=Infinity,mx=-Infinity;
 for(const a of as){
-if(a[0]==1||a[0]==2){for(const v of RC(a)){if(Q(v))X(v);if(N(v)){s+=v;c++;if(v<mn)mn=v;if(v>mx)mx=v}}}
+if(a[0]==1||a[0]==2){for(const v of RC(a)){W(v);if(N(v)){s+=v;c++;if(v<mn)mn=v;if(v>mx)mx=v}}}
 else{const x=tN(ev(a));s+=x;c++;if(x<mn)mn=x;if(x>mx)mx=x}
 }
 return fn=='SUM'?(F(s)?s:X(U)):fn=='AVERAGE'?(!c?X(D):F(s/c)?s/c:X(U)):!c?0:fn=='MIN'?mn:mx;
 }
-if(fn=='COUNT'){
-if(!L)X(V);let c=0;
-for(const a of as){if(a[0]==1||a[0]==2){for(const v of RC(a))if(N(v))c++}else try{const v=ev(a);if(N(v)||B(v)||(S(v)&&(tN(v),1)))c++}catch{}}
-return c;
-}
+if(fn=='COUNT'){if(!L)X(V);let c=0;for(const a of as){if(a[0]==1||a[0]==2){for(const v of RC(a))if(N(v))c++}else try{const v=ev(a);if(N(v)||B(v)||(S(v)&&(tN(v),1)))c++}catch{}}return c}
 if(fn=='IF'){if(L<2||L>3)X(V);return tB(ev(as[0]))?ev(as[1]):L==3?ev(as[2]):false}
-if(fn=='VLOOKUP'){
-if(L<3||L>4)X(V);const v=ev(as[0]);if(v===null)X(A);
-const d=RD(as[1]),col=tI(ev(as[2])),ap=L==4?tB(ev(as[3])):true;
-if(col<1)X(V);if(col>d[2]-d[0]+1)X(R);
-const fc=[];for(let y=d[1];y<=d[3];y++)fc.push(G(K(d[0],y)));
-const i=lkp(v,fc,ap?1:0);return i<0?X(A):W(G(K(d[0]+col-1,d[1]+i)));
-}
-if(fn=='INDEX'){
-if(L<2||L>3)X(V);const d=RD(as[0]),h=d[3]-d[1]+1,w=d[2]-d[0]+1,a1=tI(ev(as[1]));
-const r=L==2&&h==1&&w>1?1:a1,c=L==2?(h==1&&w>1?a1:1):tI(ev(as[2]));
-return r<1||c<1?X(V):r>h||c>w?X(R):W(G(K(d[0]+c-1,d[1]+r-1)));
-}
-if(fn=='MATCH'){
-if(L<2||L>3)X(V);const v=ev(as[0]);if(v===null)X(A);
-const d=RD(as[1]),t=L==3?Math.sign(tI(ev(as[2]))):1;
-if(d[3]>d[1]&&d[2]>d[0])X(A);const i=lkp(v,RC(as[1]),t);return i<0?X(A):i+1;
-}
+if(fn=='VLOOKUP'){if(L<3||L>4)X(V);const v=ev(as[0]);if(v===null)X(A);const d=RD(as[1]),col=tI(ev(as[2])),ap=L==4?tB(ev(as[3])):true;if(col<1)X(V);if(col>d[2]-d[0]+1)X(R);const fc=[];for(let y=d[1];y<=d[3];y++)fc.push(G(K(d[0],y)));const i=lkp(v,fc,ap?1:0);return i<0?X(A):W(G(K(d[0]+col-1,d[1]+i)))}
+if(fn=='INDEX'){if(L<2||L>3)X(V);const d=RD(as[0]),h=d[3]-d[1]+1,w=d[2]-d[0]+1,a1=tI(ev(as[1])),r=L==2&&h==1&&w>1?1:a1,c=L==2?(h==1&&w>1?a1:1):tI(ev(as[2]));return r<1||c<1?X(V):r>h||c>w?X(R):W(G(K(d[0]+c-1,d[1]+r-1)))}
+if(fn=='MATCH'){if(L<2||L>3)X(V);const v=ev(as[0]);if(v===null)X(A);const d=RD(as[1]),t=L==3?Math.sign(tI(ev(as[2]))):1;if(d[3]>d[1]&&d[2]>d[0])X(A);const i=lkp(v,RC(as[1]),t);return i<0?X(A):i+1}
 if(fn=='CONCAT'){if(!L)X(V);let o='';for(const a of as)for(const v of(a[0]==1||a[0]==2?RC(a):[ev(a)]))o+=tS(v);return o}
 if(fn=='LEFT'||fn=='RIGHT'){if(L<1||L>2)X(V);const s=tS(ev(as[0])),k=L==2?tI(ev(as[1])):1;return k<0?X(V):fn=='LEFT'?s.slice(0,k):k?s.slice(-k):''}
 if(fn=='LEN'){if(L!=1)X(V);return tS(ev(as[0])).length}
